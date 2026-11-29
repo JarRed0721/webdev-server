@@ -1,0 +1,13 @@
+import express from "express";
+import cors from "cors";
+import Hello from "./Hello";
+import Lab5 from "./Lab5/index";
+import Kambaz from "./Kambaz/index";
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+Lab5(app);
+Kambaz(app);
+Hello(app);
+app.listen(process.env.PORT || 4000);
