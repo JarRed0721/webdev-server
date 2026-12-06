@@ -1,34 +1,26 @@
-import { randomUUID } from "node:crypto";
+import model from "./model";
+import { v4 as uuidv4 } from "uuid";
 
-export default function AssignmentsDao(db) {
-  function findAssignmentsForCourse(courseId: string) {
-    const { assignments } = db;
-    return assignments.filter((assignment) => assignment.course === courseId);
+export default function AssignmentsDao() {
+  function findAssignmentsForCourse(courseId) {
+    return model.find({ course: courseId });
+  }
+  function findAssignmentById(assignmentId) {
+    return model.findById(assignmentId);
   }
   function createAssignment(assignment) {
-    const newAssignment = { ...assignment, _id: randomUUID() };
-    db.assignments = [...db.assignments, newAssignment];
-    return newAssignment;
+    const newAssignment = { ...assignment, _id: uuidv4() };
+    return model.create(newAssignment);
   }
-  function deleteAssignment(assignmentId: string) {
-    const { assignments } = db;
-    db.assignments = assignments.filter(
-      (assignment) => assignment._id !== assignmentId,
-    );
+  function deleteAssignment(assignmentId) {
+    return model.deleteOne({ _id: assignmentId });
   }
-  function updateAssignment(assignmentId: string, assignmentUpdates) {
-    const { assignments } = db;
-    const assignment = assignments.find(
-      (assignment) => assignment._id === assignmentId,
-    );
-    if (!assignment) {
-      return null;
-    }
-    Object.assign(assignment, assignmentUpdates);
-    return assignment;
+  function updateAssignment(assignmentId, assignmentUpdates) {
+    return model.updateOne({ _id: assignmentId }, { $set: assignmentUpdates });
   }
   return {
     findAssignmentsForCourse,
+    findAssignmentById,
     createAssignment,
     deleteAssignment,
     updateAssignment,

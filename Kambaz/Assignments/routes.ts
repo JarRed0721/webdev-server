@@ -1,25 +1,43 @@
 import type { Express, Request, Response } from "express";
 import AssignmentsDao from "./dao";
 
-export default function AssignmentRoutes(app: Express, db) {
-  const dao = AssignmentsDao(db);
-  const findAssignmentsForCourse = (req: Request, res: Response) => {
+export default function AssignmentRoutes(app: Express) {
+  const dao = AssignmentsDao();
+
+  const findAssignmentsForCourse = async (req: Request, res: Response) => {
     const { courseId } = req.params as Record<string, string>;
-    res.json(dao.findAssignmentsForCourse(courseId));
+    const assignments = await dao.findAssignmentsForCourse(courseId);
+    res.json(assignments);
   };
-  const createAssignmentForCourse = (req: Request, res: Response) => {
+  const findAssignmentById = async (req: Request, res: Response) => {
+    const { assignmentId } = req.params as Record<string, string>;
+    const assignment = await dao.findAssignmentById(assignmentId);
+    if (!assignment) {
+      res
+        .status(404)
+        .json({ message: `Assignment ${assignmentId} not found` });
+      return;
+    }
+    res.json(assignment);
+  };
+  const createAssignmentForCourse = async (req: Request, res: Response) => {
     const { courseId } = req.params as Record<string, string>;
-    const assignment = { ...req.body, course: courseId };
-    res.json(dao.createAssignment(assignment));
+    const created = await dao.createAssignment({
+      ...req.body,
+      course: courseId,
+    });
+    res.json(created);
   };
-  const deleteAssignment = (req: Request, res: Response) => {
+  const deleteAssignment = async (req: Request, res: Response) => {
     const { assignmentId } = req.params as Record<string, string>;
-    dao.deleteAssignment(assignmentId);
-    res.sendStatus(200);
+    const status = await dao.deleteAssignment(assignmentId);
+    res.send(status);
   };
-  const updateAssignment = (req: Request, res: Response) => {
+  const updateAssignment = async (req: Request, res: Response) => {
     const { assignmentId } = req.params as Record<string, string>;
-    const assignment = dao.updateAssignment(assignmentId, req.body);
+    const { _id, ...assignmentUpdates } = req.body ?? {};
+    await dao.updateAssignment(assignmentId, assignmentUpdates);
+    const assignment = await dao.findAssignmentById(assignmentId);
     if (!assignment) {
       res
         .status(404)
@@ -28,8 +46,10 @@ export default function AssignmentRoutes(app: Express, db) {
     }
     res.json(assignment);
   };
+
   app.get("/api/courses/:courseId/assignments", findAssignmentsForCourse);
   app.post("/api/courses/:courseId/assignments", createAssignmentForCourse);
+  app.get("/api/assignments/:assignmentId", findAssignmentById);
   app.delete("/api/assignments/:assignmentId", deleteAssignment);
   app.put("/api/assignments/:assignmentId", updateAssignment);
 }

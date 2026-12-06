@@ -1,8 +1,45 @@
-import { randomUUID } from "node:crypto";
+import model from "./model";
 
-export default function EnrollmentsDao(db) {
-  function enrollUserInCourse(userId: string, courseId: string) {
-    db.enrollments.push({ _id: randomUUID(), user: userId, course: courseId });
+export default function EnrollmentsDao() {
+  async function findCoursesForUser(userId) {
+    const enrollments = await model.find({ user: userId }).populate("course");
+    return enrollments
+      .map((enrollment) => enrollment.course)
+      .filter((course) => course);
   }
-  return { enrollUserInCourse };
+  async function findUsersForCourse(courseId) {
+    const enrollments = await model.find({ course: courseId }).populate("user");
+    return enrollments
+      .map((enrollment) => enrollment.user)
+      .filter((user) => user);
+  }
+  async function enrollUserInCourse(userId, courseId) {
+    const _id = `${userId}-${courseId}`;
+    const existing = await model.findOne({ user: userId, course: courseId });
+    if (existing) {
+      return existing;
+    }
+    return model.create({
+      user: userId,
+      course: courseId,
+      _id,
+    });
+  }
+  function unenrollUserFromCourse(user, course) {
+    return model.deleteOne({ user, course });
+  }
+  function unenrollAllUsersFromCourse(courseId) {
+    return model.deleteMany({ course: courseId });
+  }
+  function unenrollUserFromAllCourses(userId) {
+    return model.deleteMany({ user: userId });
+  }
+  return {
+    findCoursesForUser,
+    findUsersForCourse,
+    enrollUserInCourse,
+    unenrollUserFromCourse,
+    unenrollAllUsersFromCourse,
+    unenrollUserFromAllCourses,
+  };
 }

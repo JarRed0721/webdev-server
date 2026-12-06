@@ -1,42 +1,26 @@
-import { randomUUID } from "node:crypto";
+import model from "./model";
+import { v4 as uuidv4 } from "uuid";
 
-export default function CoursesDao(db) {
+export default function CoursesDao() {
   function findAllCourses() {
-    return db.courses;
+    return model.find();
   }
-  function findCoursesForEnrolledUser(userId: string) {
-    const { courses, enrollments } = db;
-    return courses.filter((course) =>
-      enrollments.some(
-        (enrollment) =>
-          enrollment.user === userId && enrollment.course === course._id,
-      ),
-    );
+  function findCourseById(courseId) {
+    return model.findById(courseId);
   }
   function createCourse(course) {
-    const newCourse = { ...course, _id: randomUUID() };
-    db.courses = [...db.courses, newCourse];
-    return newCourse;
+    const newCourse = { ...course, _id: uuidv4() };
+    return model.create(newCourse);
   }
-  function deleteCourse(courseId: string) {
-    const { courses, enrollments } = db;
-    db.courses = courses.filter((course) => course._id !== courseId);
-    db.enrollments = enrollments.filter(
-      (enrollment) => enrollment.course !== courseId,
-    );
+  function deleteCourse(courseId) {
+    return model.deleteOne({ _id: courseId });
   }
-  function updateCourse(courseId: string, courseUpdates) {
-    const { courses } = db;
-    const course = courses.find((course) => course._id === courseId);
-    if (!course) {
-      return null;
-    }
-    Object.assign(course, courseUpdates);
-    return course;
+  function updateCourse(courseId, courseUpdates) {
+    return model.updateOne({ _id: courseId }, { $set: courseUpdates });
   }
   return {
     findAllCourses,
-    findCoursesForEnrolledUser,
+    findCourseById,
     createCourse,
     deleteCourse,
     updateCourse,
